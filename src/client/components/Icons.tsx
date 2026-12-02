@@ -111,20 +111,73 @@ export function TokenIcon({ type, ...props }: IconProps & { type: TokenType }) {
   return <Icon {...props} />;
 }
 
-/** Mast positions for a 1-, 2- and 3-masted ship, stern to bow (the bow faces right). */
-const SHIP_RIGS: Record<1 | 2 | 3, { x: number; top: number; width: number }[]> = {
-  1: [{ x: 15.5, top: 2.8, width: 10.4 }],
-  2: [
-    { x: 11, top: 2.6, width: 7.6 },
-    { x: 20.6, top: 4.4, width: 7 },
-  ],
-  3: [
-    { x: 8.6, top: 5, width: 5.4 },
-    { x: 15.6, top: 2.4, width: 6 },
-    { x: 22.6, top: 4.4, width: 5.4 },
-  ],
-};
+type Point = readonly [number, number];
+
+interface SquareMast {
+  x: number;
+  top: number;
+  width: number;
+}
+
+/** A lateen sail hangs from a diagonal yard: tack low and forward, peak high and aft, clew low and aft. */
+interface LateenMast {
+  x: number;
+  top: number;
+  base: number;
+  tack: Point;
+  peak: Point;
+  clew: Point;
+}
+
 const SHIP_DECK = 15.6;
+/** The raised aftcastle takes up at least a third of each hull. */
+const AFTCASTLE_SHARE = 0.36;
+
+/**
+ * Deck-back ships for each colony level, stern to bow (the bow faces right). They share
+ * one scale, so the ships grow with the level.
+ */
+const SHIPS: Record<
+  1 | 2 | 3,
+  { stern: number; bow: number; bowsprit: boolean; square: SquareMast[]; lateen: LateenMast[] }
+> = {
+  // A small one-masted ship.
+  1: { stern: 7.4, bow: 24.6, bowsprit: true, square: [{ x: 18.6, top: 2.8, width: 9.2 }], lateen: [] },
+  // A caravel with two lateen sails (and, like a caravel, no bowsprit).
+  2: {
+    stern: 4.4,
+    bow: 27.6,
+    bowsprit: false,
+    square: [],
+    lateen: [
+      { x: 6.2, top: 6, base: 14.2, tack: [11.4, 12.8], peak: [2.4, 3.2], clew: [3.8, 12.6] },
+      { x: 16.4, top: 3, base: SHIP_DECK, tack: [26.2, 13.8], peak: [9.4, 0.8], clew: [12.2, 13.3] },
+    ],
+  },
+  // A carrack: square-rigged main and fore masts, and a lateen mizzen.
+  3: {
+    stern: 1.6,
+    bow: 30.4,
+    bowsprit: true,
+    square: [
+      { x: 16, top: 2.4, width: 7.6 },
+      { x: 24, top: 4.4, width: 6.6 },
+    ],
+    lateen: [{ x: 4.2, top: 5.6, base: 14.2, tack: [10, 12.6], peak: [1.4, 3.6], clew: [2.2, 12.6] }],
+  },
+};
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** A hull with a raised aftcastle; its length sets the size of the ship. */
+function hullPath(stern: number, bow: number): string {
+  const length = bow - stern;
+  const castle = r2(stern + length * AFTCASTLE_SHARE);
+  return (
+    `M${stern} 14.2 H${castle} L${r2(castle + 0.4)} ${SHIP_DECK} H${bow} ` +
+    `L${r2(bow - length * 0.118)} 20.6 H${r2(stern + length * 0.125)} Z`
+  );
+}
 
 /** A square sail filled with wind: straight along the yard, billowing at the sides and foot. */
 function squareSail(cx: number, top: number, bottom: number, width: number): string {
@@ -137,23 +190,54 @@ function squareSail(cx: number, top: number, bottom: number, width: number): str
   );
 }
 
-/** A square-rigged ship. Deck backs show one mast per colony level. */
-export function ShipIcon({ masts = 1, ...props }: IconProps & { masts?: 1 | 2 | 3 }) {
-  const rig = SHIP_RIGS[masts];
-  const main = rig.reduce((a, b) => (b.top < a.top ? b : a));
-  const fore = rig[rig.length - 1]!;
-  const jibFrom = fore.x + fore.width / 2 + 0.5;
+/** A triangular lateen sail, its leech and foot bellied out a little. */
+function lateenSail([tx, ty]: Point, [px, py]: Point, [cx, cy]: Point): string {
+  const leech = `${r2((px + cx) / 2 - 1.2)} ${r2((py + cy) / 2)}`;
+  const foot = `${r2((cx + tx) / 2)} ${r2((cy + ty) / 2 + 0.9)}`;
+  return `M${tx} ${ty} L${px} ${py} Q${leech} ${cx} ${cy} Q${foot} ${tx} ${ty} Z`;
+}
+
+/** The yard a lateen sail hangs from, running a little past both ends of the sail. */
+function lateenYard([tx, ty]: Point, [px, py]: Point): string {
+  const len = Math.hypot(px - tx, py - ty);
+  const ux = (px - tx) / len;
+  const uy = (py - ty) / len;
+  return `M${r2(tx - ux * 0.8)} ${r2(ty - uy * 0.8)} L${r2(px + ux * 0.8)} ${r2(py + uy * 0.8)}`;
+}
+
+/**
+ * A ship for each colony level: a small one-masted ship (I), a caravel with two lateen sails
+ * (II), and a carrack with two square-rigged masts and a lateen mizzen (III).
+ */
+export function ShipIcon({ level = 1, ...props }: IconProps & { level?: 1 | 2 | 3 }) {
+  const ship = SHIPS[level];
+  const masts = [...ship.square, ...ship.lateen];
+  const main = masts.reduce((a, b) => (b.top < a.top ? b : a));
   return (
     <Svg viewBox="0 0 32 24" {...props}>
-      <path d="M1.6 14.2 H5.8 L6.2 15.6 H30.4 L27 20.6 H5.2 Z" />
-      <path d="M29.2 15.8 L31.6 12.6" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" fill="none" />
-      <path d={`M${jibFrom} ${fore.top + 2.4} L31 13.2 L${jibFrom} ${SHIP_DECK - 1.6} Z`} opacity="0.6" />
-      {rig.map(({ x, top, width }, i) => {
+      <path d={hullPath(ship.stern, ship.bow)} />
+      {ship.bowsprit ? (
+        <path
+          d={`M${r2(ship.bow - 1.2)} 15.8 L${r2(ship.bow + 1.2)} 12.6`}
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeLinecap="round"
+          fill="none"
+        />
+      ) : null}
+      {ship.lateen.map(({ x, top, base, tack, peak, clew }, i) => (
+        <g key={`lateen-${i}`}>
+          <rect x={x - 0.4} y={top} width={0.8} height={base - top} />
+          <path d={lateenSail(tack, peak, clew)} opacity={i === ship.lateen.length - 1 ? 0.72 : 0.62} />
+          <path d={lateenYard(tack, peak)} stroke="currentColor" strokeWidth="0.65" strokeLinecap="round" fill="none" />
+        </g>
+      ))}
+      {ship.square.map(({ x, top, width }, i) => {
         const height = SHIP_DECK - top;
         const topsailTop = top + height * 0.13;
         const courseTop = top + height * 0.54;
         return (
-          <g key={i}>
+          <g key={`square-${i}`}>
             <rect x={x - 0.4} y={top} width={0.8} height={height} />
             <path d={squareSail(x, topsailTop, top + height * 0.42, width * 0.76)} opacity="0.72" />
             <path d={squareSail(x, courseTop, SHIP_DECK - 1.9, width)} opacity="0.72" />
