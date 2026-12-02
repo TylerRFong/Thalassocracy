@@ -717,9 +717,9 @@ button.card {
 .card--back-2 { --back: #2b3d6a; }
 .card--back-3 { --back: #59304a; }
 .card__back-art {
-  width: 40cqi;
-  height: 40cqi;
-  opacity: 0.85;
+  width: 60cqi;
+  height: 45cqi;
+  opacity: 0.88;
 }
 .card__back-art svg {
   width: 100%;
@@ -1395,6 +1395,8 @@ button.card {
   font-style: italic;
 }
 .pcard__turn svg {
+  width: 1.6em;
+  height: 1.2em;
   animation: bob 1.6s ease-in-out infinite;
 }
 .pcard__grid {
@@ -1764,7 +1766,7 @@ button.card {
   color: var(--foam-dim);
 }
 .turn__waiting svg {
-  width: 24px;
+  width: 28px;
   height: 24px;
   flex: none;
   color: var(--brass-400);

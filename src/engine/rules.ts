@@ -29,6 +29,8 @@ export const DESIGN = {
     2: { distinctGoods: [2, 4], totalCost: [5, 8], vp: [1, 3] },
     3: { distinctGoods: [1, 4], totalCost: [8, 13], vp: [3, 5] },
   } as Record<Level, LevelSpec>,
+  /** Every colony costs at least 2 of one good, so none is a flat 1-1-1 (playtesting change). */
+  minLargestCost: 2,
 } as const;
 
 export const ASSUMPTIONS = {
@@ -61,6 +63,7 @@ export function resolveRules(playerCount: number, overrides: Partial<GameRules> 
     maxTakeDifferent: DESIGN.maxTakeDifferent,
     levels: DESIGN.levels,
     maxCostPerGood: ASSUMPTIONS.maxCostPerGood,
+    minLargestCost: DESIGN.minLargestCost,
     deckSize: ASSUMPTIONS.deckSize,
     hideBlindReserves: ASSUMPTIONS.hideBlindReserves,
     endOnStalemate: ASSUMPTIONS.endOnStalemate,

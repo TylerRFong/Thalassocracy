@@ -98,7 +98,8 @@ Everything in the design doc is implemented. **A turn is exactly one action:** t
 different, or 2 of one good whose supply is full), take 1 gold and reserve a colony, or purchase a
 colony, or pass. **The token limit is 10, gold included.** If taking tokens would put you over, you
 return tokens of your choice to the supply to get back down to 10. This applies to the gold from
-reserving too.
+reserving too. **Every colony costs at least 2 of one good** (`minLargestCost`), so no price is a flat
+1-1-1. This only affects level I; higher levels always cost more than they have kinds of goods.
 
 Where the doc is silent or ambiguous, the prototype makes the choice below. Every number lives in
 [src/engine/rules.ts](src/engine/rules.ts), and the assumptions are grouped in `ASSUMPTIONS` so
@@ -126,28 +127,29 @@ signals for playtesting rather than proof.
 
 | | 2 players | 3 players | 4 players |
 | --- | --- | --- | --- |
-| Rounds per game | 22.0 | 21.1 | 20.7 |
-| Colonies per player at the end | 11.0 | 10.8 | 10.8 |
-| Wins by seat (1st, 2nd, ...) | 50% / 50% | 38% / 34% / 28% | 30% / 25% / 26% / 20% |
-| Alliances formed (of those available) | 13% | 19% | 26% |
-| Purchases of level I / II / III | 52% / 41% / 7% | 56% / 38% / 7% | 58% / 36% / 6% |
-| Turns that return tokens | 1.4% | 1.5% | 1.6% |
-| Ties decided by fewest colonies | 5% | 7% | 8% |
+| Rounds per game | 22.8 | 22.0 | 21.6 |
+| Colonies per player at the end | 10.6 | 10.5 | 10.5 |
+| Wins by seat (1st, 2nd, ...) | 47% / 53% | 35% / 34% / 31% | 29% / 27% / 23% / 21% |
+| Alliances formed (of those available) | 13% | 16% | 22% |
+| Purchases of level I / II / III | 44% / 47% / 9% | 47% / 46% / 8% | 50% / 43% / 7% |
+| Turns that return tokens | 2.4% | 2.1% | 2.1% |
+| Ties decided by fewest colonies | 5% | 7% | 9% |
 
 Things worth a look in playtesting:
 
-1. **Alliances are uncommon.** Players reach 15 VP with about 11 colonies spread over five goods,
-   while an alliance needs 8–9 colonies in 2–3 specific goods. More players means more alliances on
-   the table, so more get formed (13% in 2-player, 26% in 4-player), but a bot built to chase them
-   still won only 12% of its games. Cheaper alliances (e.g. 3×2 or 2×3), or a higher VP target,
+1. **Alliances are uncommon.** Players reach 15 VP with about 10–11 colonies spread over five
+   goods, while an alliance needs 8–9 colonies in 2–3 specific goods. More players means more
+   alliances on the table, so more get formed (13% in 2-player, 22% in 4-player), but a bot built to
+   chase them won only 9% of its games. Cheaper alliances (e.g. 3×2 or 2×3), or a higher VP target,
    would make them a real strategy.
-2. **Reserving looks weak.** It gives just one gold for a whole turn, versus three goods. A bot
-   that never reserves beat the standard bot 56% of the time, and an eager reserver won only 23%.
-   Something extra on reserving (two gold, or a free good) could make it a real choice.
-3. **Level III colonies are rarely bought** (6–7% of purchases): at 8–13 goods for 3–5 VP,
+2. **Reserving is a minor tool.** It gives one gold for a whole turn, versus three goods. A bot that
+   never reserves does about as well as the standard bot (46% of games), while an eager reserver
+   wins only 22%. Something extra on reserving (two gold, or a free good) could make it a real
+   choice.
+3. **Level III colonies are rarely bought** (7–9% of purchases): at 8–13 goods for 3–5 VP,
    cheaper colonies are usually the better deal.
-4. **Seat order is fair with 2 players** but drifts with more. In 4-player games the last seat wins
-   20% against a fair 25%.
+4. **Seat order matters a little with more players.** With 4 players the first seat wins 29% and
+   the last 21%, against a fair 25%; 2- and 3-player games are close to even.
 
 ## Known limitations
 

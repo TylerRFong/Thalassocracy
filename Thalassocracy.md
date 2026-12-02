@@ -22,6 +22,7 @@ A certain amount of colonies are available per level based on the number of play
 - 4 colonies per level for 3 players
 - 5 colonies per level for 4 players
 Each colony corresponds to one of 5 goods and has a cost. 
+Every colony's cost has at least 1 type of good that costs more than 1 token.
 Once obtained, the colony acts as a permanent +1 token to its corresponding good.
 When a colony on the board is obtained or reserved, it is replaced on the board with another colony.
 #### Level 1 colonies

@@ -81,6 +81,7 @@ export function RulesDialog({ onClose }: { onClose: () => void }) {
             })}
           </tbody>
         </table>
+        <p>Every colony costs at least {DESIGN.minLargestCost} of one of its goods, so no price is a flat 1-1-1.</p>
       </section>
 
       <section>

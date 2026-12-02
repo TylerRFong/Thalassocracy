@@ -111,14 +111,66 @@ export function TokenIcon({ type, ...props }: IconProps & { type: TokenType }) {
   return <Icon {...props} />;
 }
 
-export function ShipIcon(props: IconProps) {
+/** Mast positions for a 1-, 2- and 3-masted ship, stern to bow (the bow faces right). */
+const SHIP_RIGS: Record<1 | 2 | 3, { x: number; top: number; width: number }[]> = {
+  1: [{ x: 15.5, top: 2.8, width: 10.4 }],
+  2: [
+    { x: 11, top: 2.6, width: 7.6 },
+    { x: 20.6, top: 4.4, width: 7 },
+  ],
+  3: [
+    { x: 8.6, top: 5, width: 5.4 },
+    { x: 15.6, top: 2.4, width: 6 },
+    { x: 22.6, top: 4.4, width: 5.4 },
+  ],
+};
+const SHIP_DECK = 15.6;
+
+/** A square sail filled with wind: straight along the yard, billowing at the sides and foot. */
+function squareSail(cx: number, top: number, bottom: number, width: number): string {
+  const left = cx - width / 2;
+  const right = cx + width / 2;
+  const mid = (top + bottom) / 2;
   return (
-    <Svg {...props}>
-      <path d="M2.6 15.2 H21.4 L18.4 19.8 H5.6 Z" />
-      <path d="M11.4 2.6 H12.6 V15.2 H11.4 Z" />
-      <path d="M13.2 3.8 C17 6.4 18.6 9.8 18.6 13.8 H13.2 Z" opacity="0.85" />
-      <path d="M10.8 5.6 C8 7.6 6.6 10.2 6.4 13.8 H10.8 Z" opacity="0.7" />
-      <path d="M12.6 2.6 L16 3.6 L12.6 4.6 Z" />
+    `M${left} ${top} Q${left - 0.7} ${mid} ${left + 0.4} ${bottom} ` +
+    `Q${cx} ${bottom + 1.3} ${right - 0.4} ${bottom} Q${right + 0.7} ${mid} ${right} ${top} Z`
+  );
+}
+
+/** A square-rigged ship. Deck backs show one mast per colony level. */
+export function ShipIcon({ masts = 1, ...props }: IconProps & { masts?: 1 | 2 | 3 }) {
+  const rig = SHIP_RIGS[masts];
+  const main = rig.reduce((a, b) => (b.top < a.top ? b : a));
+  const fore = rig[rig.length - 1]!;
+  const jibFrom = fore.x + fore.width / 2 + 0.5;
+  return (
+    <Svg viewBox="0 0 32 24" {...props}>
+      <path d="M1.6 14.2 H5.8 L6.2 15.6 H30.4 L27 20.6 H5.2 Z" />
+      <path d="M29.2 15.8 L31.6 12.6" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+      <path d={`M${jibFrom} ${fore.top + 2.4} L31 13.2 L${jibFrom} ${SHIP_DECK - 1.6} Z`} opacity="0.6" />
+      {rig.map(({ x, top, width }, i) => {
+        const height = SHIP_DECK - top;
+        const topsailTop = top + height * 0.13;
+        const courseTop = top + height * 0.54;
+        return (
+          <g key={i}>
+            <rect x={x - 0.4} y={top} width={0.8} height={height} />
+            <path d={squareSail(x, topsailTop, top + height * 0.42, width * 0.76)} opacity="0.72" />
+            <path d={squareSail(x, courseTop, SHIP_DECK - 1.9, width)} opacity="0.72" />
+            <rect x={x - width * 0.38 - 0.6} y={topsailTop - 0.4} width={width * 0.76 + 1.2} height={0.8} rx={0.4} />
+            <rect x={x - width / 2 - 0.6} y={courseTop - 0.4} width={width + 1.2} height={0.8} rx={0.4} />
+          </g>
+        );
+      })}
+      <path d={`M${main.x} ${main.top - 0.2} L${main.x + 3.4} ${main.top + 0.8} L${main.x} ${main.top + 1.8} Z`} />
+      <path
+        d="M1 22.6 q2 -1.1 4 0 t4 0 t4 0 t4 0 t4 0 t4 0 t4 0"
+        stroke="currentColor"
+        strokeWidth="0.7"
+        strokeLinecap="round"
+        fill="none"
+        opacity="0.45"
+      />
     </Svg>
   );
 }

@@ -44,6 +44,8 @@ export interface GameRules {
   levels: Readonly<Record<Level, LevelSpec>>;
   /** Highest amount of a single good any colony may cost (assumption). */
   maxCostPerGood: number;
+  /** Every colony costs at least this many of one of its goods. */
+  minLargestCost: number;
   /** Colonies per level deck; null = endless, generated as needed (assumption). */
   deckSize: number | null;
   /** Whether colonies reserved blind from a deck are hidden from opponents (assumption). */
