@@ -137,7 +137,7 @@ export function CardBack({
   const content = (
     <>
       <span className="card__back-art" aria-hidden="true">
-        <ShipIcon masts={level} />
+        <ShipIcon level={level} />
       </span>
       <span className="card__back-level">{LEVEL_NUMERAL[level]}</span>
       {caption ? <span className="card__back-caption">{caption}</span> : null}
