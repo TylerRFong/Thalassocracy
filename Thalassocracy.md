@@ -49,9 +49,9 @@ A certain number of alliances are available depending on the number of players
 - 3 players: 4 alliances
 - 4 players: 5 alliances
 ### Turns
-On each player's turn. They can choose to either obtain up to 3 tokens of 3 different types of goods, 2 tokens of a single type of good if there is the max amount of tokens of that type of good available, or 1 gold which allows the player to reserve a colony. A player only have up to 10 tokens and cannot obtain more than that.
-They can then choose to purchase and obtain a colony. If that colony fulfills an alliance requirement, then they automatically receive it.
-Reserving or Obtaining a colony ends the players turn.
+On each player's turn. They can choose to either obtain up to 3 tokens of 3 different types of goods, 2 tokens of a single type of good if there is the max amount of tokens of that type of good available, or 1 gold which allows the player to reserve a colony. A player can have at most 10 tokens. If taking tokens would put them over 10, they choose tokens to return to the board until they are back down to 10.
+Alternatively, a player can choose to purchase and obtain a colony instead of taking tokens. If that colony fulfills an alliance requirement, then they automatically receive it.
+Taking tokens or Obtaining a colony ends the players turn.
 ### Gold and Reservation
 Gold tokens allow the player to substitute 1 token of any type of good when buying a colony.
 When a player opts to obtain a gold token, they can reserve a colony. They can choose a colony on the board or a random colony of a chosen level. 
