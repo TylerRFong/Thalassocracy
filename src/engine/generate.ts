@@ -1,7 +1,8 @@
 // Procedural colonies and alliances, following the ranges in the design doc.
 //
 // Colony cost: pick a total in the level's range, then how many different goods
-// (within the level's range), then spread the total randomly over those goods.
+// (within the level's range), then spread the total randomly over those goods. At
+// least one good always costs `minLargestCost` or more, so no price is a flat 1-1-1.
 // Victory points: the design gives only a range per level, so each colony gets a
 // "difficulty" score (total cost, plus a penalty for concentrating the cost on one
 // good, which is harder to collect) and the level's VP range is split into
@@ -24,12 +25,31 @@ import {
 /** How much each token of concentration (above an even spread) adds to difficulty. */
 export const CONCENTRATION_WEIGHT = 0.5;
 
-export function randomCost(rng: Rng, spec: LevelSpec, maxCostPerGood: number): GoodCounts {
-  const total = rng.int(spec.totalCost[0], spec.totalCost[1]);
-  const maxK = Math.min(spec.distinctGoods[1], total, GOODS.length);
-  const minK = Math.min(maxK, Math.max(spec.distinctGoods[0], Math.ceil(total / maxCostPerGood), 1));
+export type CostLimits = Pick<GameRules, 'maxCostPerGood' | 'minLargestCost'>;
+
+/**
+ * How many different goods a price with this total may use: within the level's range, few
+ * enough goods that one of them can still cost `minLargestCost` (with every good costing at
+ * least 1, that needs k <= total - minLargestCost + 1), and enough that none exceeds the cap.
+ */
+function goodsCountRange(total: number, spec: LevelSpec, limits: CostLimits): [number, number] | null {
+  const lo = Math.max(spec.distinctGoods[0], Math.ceil(total / limits.maxCostPerGood), 1);
+  const hi = Math.min(spec.distinctGoods[1], total - limits.minLargestCost + 1, GOODS.length);
+  return lo <= hi ? [lo, hi] : null;
+}
+
+function possibleTotals(spec: LevelSpec, limits: CostLimits): number[] {
+  const totals: number[] = [];
+  for (let t = spec.totalCost[0]; t <= spec.totalCost[1]; t++) if (goodsCountRange(t, spec, limits)) totals.push(t);
+  if (totals.length === 0) throw new Error('No colony price satisfies these cost rules.');
+  return totals;
+}
+
+export function randomCost(rng: Rng, spec: LevelSpec, limits: CostLimits): GoodCounts {
+  const total = rng.pick(possibleTotals(spec, limits));
+  const [minK, maxK] = goodsCountRange(total, spec, limits) as [number, number];
   const k = rng.int(minK, maxK);
-  const cap = Math.max(maxCostPerGood, Math.ceil(total / k));
+  const cap = Math.max(limits.maxCostPerGood, Math.ceil(total / k), limits.minLargestCost);
   const goods = rng.shuffle([...GOODS]).slice(0, k);
   const amounts = goods.map(() => 1);
   let remaining = total - k;
@@ -38,6 +58,15 @@ export function randomCost(rng: Rng, spec: LevelSpec, maxCostPerGood: number): G
     if ((amounts[i] as number) < cap) {
       amounts[i] = (amounts[i] as number) + 1;
       remaining--;
+    }
+  }
+  // A minimum of 2 always holds already (k < total leaves a token to spread). Larger minimums
+  // move tokens onto the priciest good until it gets there; k guarantees there are enough.
+  const lead = amounts.indexOf(Math.max(...amounts));
+  for (let i = 0; (amounts[lead] as number) < limits.minLargestCost; i = (i + 1) % k) {
+    if (i !== lead && (amounts[i] as number) > 1) {
+      amounts[i] = (amounts[i] as number) - 1;
+      amounts[lead] = (amounts[lead] as number) + 1;
     }
   }
   const cost = emptyGoods();
@@ -56,16 +85,15 @@ export function costDifficulty(cost: GoodCounts, spec: LevelSpec): number {
   return total + CONCENTRATION_WEIGHT * Math.max(0, largest - evenShare(total, spec));
 }
 
-/** Smallest and largest difficulty any cost for this level can have. */
-export function difficultyRange(spec: LevelSpec, maxCostPerGood: number): [number, number] {
+/** Smallest and largest difficulty any allowed price for this level can have. */
+export function difficultyRange(spec: LevelSpec, limits: CostLimits): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;
-  for (let total = spec.totalCost[0]; total <= spec.totalCost[1]; total++) {
-    const maxK = Math.min(spec.distinctGoods[1], total, GOODS.length);
-    const minK = Math.min(maxK, Math.max(spec.distinctGoods[0], Math.ceil(total / maxCostPerGood), 1));
+  for (const total of possibleTotals(spec, limits)) {
+    const [minK, maxK] = goodsCountRange(total, spec, limits) as [number, number];
     for (let k = minK; k <= maxK; k++) {
-      const cap = Math.max(maxCostPerGood, Math.ceil(total / k));
-      const smallestLargest = Math.ceil(total / k);
+      const cap = Math.max(limits.maxCostPerGood, Math.ceil(total / k), limits.minLargestCost);
+      const smallestLargest = Math.max(Math.ceil(total / k), limits.minLargestCost);
       const biggestLargest = Math.min(cap, total - (k - 1));
       const even = evenShare(total, spec);
       lo = Math.min(lo, total + CONCENTRATION_WEIGHT * Math.max(0, smallestLargest - even));
@@ -75,10 +103,10 @@ export function difficultyRange(spec: LevelSpec, maxCostPerGood: number): [numbe
   return [lo, hi];
 }
 
-export function vpForCost(cost: GoodCounts, spec: LevelSpec, maxCostPerGood: number): number {
+export function vpForCost(cost: GoodCounts, spec: LevelSpec, limits: CostLimits): number {
   const [vpMin, vpMax] = spec.vp;
   const bands = vpMax - vpMin + 1;
-  const [lo, hi] = difficultyRange(spec, maxCostPerGood);
+  const [lo, hi] = difficultyRange(spec, limits);
   if (hi <= lo) return vpMax;
   const t = (costDifficulty(cost, spec) - lo) / (hi - lo);
   return Math.min(vpMax, vpMin + Math.floor(t * bands));
@@ -93,14 +121,14 @@ export interface Mint {
 
 export function mintColony(mint: Mint, level: Level, good: Good): Colony {
   const spec = mint.rules.levels[level];
-  const cost = randomCost(mint.rng, spec, mint.rules.maxCostPerGood);
+  const cost = randomCost(mint.rng, spec, mint.rules);
   return {
     id: mint.nextId(),
     name: colonyName(mint.rng, mint.names),
     level,
     good,
     cost,
-    vp: vpForCost(cost, spec, mint.rules.maxCostPerGood),
+    vp: vpForCost(cost, spec, mint.rules),
   };
 }
 

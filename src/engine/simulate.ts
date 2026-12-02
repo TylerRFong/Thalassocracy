@@ -56,6 +56,7 @@ export function checkInvariants(s: GameState): void {
     const kinds = GOODS.filter((g) => c.cost[g] > 0).length;
     if (total < spec.totalCost[0] || total > spec.totalCost[1]) fail(`${c.id} total cost ${total}`);
     if (kinds < spec.distinctGoods[0] || kinds > spec.distinctGoods[1]) fail(`${c.id} has ${kinds} goods`);
+    if (Math.max(...GOODS.map((g) => c.cost[g])) < s.rules.minLargestCost) fail(`${c.id} has no good costing ${s.rules.minLargestCost}+`);
     if (c.vp < spec.vp[0] || c.vp > spec.vp[1]) fail(`${c.id} worth ${c.vp} VP`);
   }
   const owners = new Set<string>();

@@ -72,10 +72,29 @@ describe('colony generation', () => {
         expect(kinds).toBeLessThanOrEqual(spec.distinctGoods[1]);
         expect(c.vp).toBeGreaterThanOrEqual(spec.vp[0]);
         expect(c.vp).toBeLessThanOrEqual(spec.vp[1]);
+        expect(Math.max(...GOODS.map((g) => c.cost[g]))).toBeGreaterThanOrEqual(2);
         vps.add(c.vp);
       }
       // Every VP value in the range actually occurs.
       expect(vps.size).toBe(spec.vp[1] - spec.vp[0] + 1);
+    }
+  });
+
+  it('never makes a flat price like 1-1-1, and honours a stricter minimum', () => {
+    let id = 0;
+    for (const minLargestCost of [2, 3]) {
+      const rules = resolveRules(3, { minLargestCost });
+      const mint = { rng: new Rng(11), rules, names: new Set<string>(), nextId: () => `c${++id}` };
+      const shapes = new Set<string>();
+      for (let i = 0; i < 2000; i++) {
+        const c = mintColony(mint, 1, GOODS[i % 5]!);
+        const amounts = GOODS.map((g) => c.cost[g]).filter((n) => n > 0).sort((a, b) => b - a);
+        expect(amounts[0]).toBeGreaterThanOrEqual(minLargestCost);
+        shapes.add(amounts.join('-'));
+      }
+      expect(shapes.has('1-1-1')).toBe(false);
+      expect(shapes.has('1-1-1-1')).toBe(false);
+      expect(shapes.has('2-1')).toBe(minLargestCost === 2);
     }
   });
 
@@ -89,7 +108,7 @@ describe('colony generation', () => {
       const sample = Array.from({ length: 400 }, () => mintColony(mint, level, 'tea'));
       sample.sort((a, b) => costDifficulty(a.cost, spec) - costDifficulty(b.cost, spec));
       for (let i = 1; i < sample.length; i++) expect(sample[i]!.vp).toBeGreaterThanOrEqual(sample[i - 1]!.vp);
-      for (const c of sample) expect(vpForCost(c.cost, spec, rules.maxCostPerGood)).toBe(c.vp);
+      for (const c of sample) expect(vpForCost(c.cost, spec, rules)).toBe(c.vp);
     }
   });
 });
